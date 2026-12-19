@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>静高応援「かまし」練習シミュレーター | 静岡県立静岡高校</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --shizuko-green: #0b3d24;
+            --shizuko-green-dark: #062415;
+            --shizuko-green-light: #145a36;
+            --scoreboard-bg: #121714;
+            --scoreboard-led: #ff9d00;
+            --scoreboard-green: #22c55e;
+            --koshien-dirt: #b07d4f;
+        }
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f0f2f0;
+            color: #1a202c;
+        }
+        .font-serif-jp {
+            font-family: 'Noto Serif JP', serif;
+        }
+        .font-oswald {
+            font-family: 'Oswald', sans-serif;
+        }
+        .shizuko-header {
+            background: linear-gradient(135deg, var(--shizuko-green-dark) 0%, var(--shizuko-green) 60%, var(--shizuko-green-light) 100%);
+            border-bottom: 4px solid #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .scoreboard-panel {
+            background-color: var(--scoreboard-bg);
+            border: 3px solid #2d3748;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8), 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+        .led-text {
+            color: var(--scoreboard-led);
+            text-shadow: 0 0 8px rgba(255, 157, 0, 0.45);
+        }
+        .led-text-green {
+            color: #4ade80;
+            text-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
+        }
+        .btn-shizuko {
+            background: linear-gradient(180deg, #135e38 0%, #0b3d24 100%);
+            border: 2px solid #ffffff;
+            box-shadow: 0 4px 10px rgba(11, 61, 36, 0.4);
+            transition: all 0.15s ease;
+        }
+        .btn-shizuko:hover {
+            background: linear-gradient(180deg, #187546 0%, #0e4d2e 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(11, 61, 36, 0.5);
+        }
+        .btn-shizuko:active {
+            transform: translateY(1px);
+        }
+        .inning-card {
+            border-left: 4px solid var(--shizuko-green);
+        }
+        .inning-card-opp {
+            border-left: 4px solid #718096;
+        }
+        /* スタート画面用背景・アニメーション */
+        .start-screen-bg {
+            background: radial-gradient(circle at 50% 30%, #145a36 0%, #0b3d24 55%, #04180e 100%);
+        }
+        .fade-out {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0b3d24;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- スタート画面（タイトルスクリーン） -->
+    <div id="startScreen" class="start-screen-bg fixed inset-0 z-50 flex flex-col items-center justify-center p-4 sm:p-6 text-white overflow-y-auto">
+        <div class="max-w-2xl w-full bg-[#062415]/90 border-2 border-white/80 rounded-2xl p-6 sm:p-10 shadow-2xl text-center backdrop-blur-sm my-auto">
+            <!-- 校章風エンブレム -->
+            <div class="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-full bg-white text-[#0b3d24] flex flex-col items-center justify-center font-serif-jp font-black border-4 border-amber-400 shadow-lg mb-5">
+                <span class="text-2xl sm:text-3xl tracking-tighter leading-none">静岡</span>
+                <span class="text-[10px] font-sans font-bold tracking-widest mt-1 text-slate-600">SHIZUOKA</span>
+            </div>
+
+            <div class="inline-block bg-white/15 border border-white/30 text-amber-300 text-xs sm:text-sm font-bold tracking-widest px-3 py-1 rounded-full mb-3">
+                SHIZUOKA BASEBALL SUPPORTERS / 応援指導・かまし実践練習
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-serif-jp font-black tracking-wide text-white leading-tight mb-3">
+                静岡応援「かまし」実践シミュレーター
+            </h1>
+
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl mx-auto mb-6">
+                夏の本番（静岡大会・全国選手権大会）を想定し、ランダムに抽選された対戦校・甲子園実績・過去の対戦成績・試合中盤までのリアルな戦況をもとに、即興で「かまし（エール交換）」を組み立てるための練習ツールです。
+            </p>
+
+            <!-- シミュレーション仕様サマリー -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left bg-black/35 border border-white/15 rounded-xl p-4 mb-7 text-xs">
+                <div class="bg-white/5 p-3 rounded-lg">
+                    <div class="text-amber-400 font-black mb-1">① 対戦校・回戦抽選</div>
+                    <p class="text-slate-300 leading-relaxed">静岡大会70%（県内全加盟校から均等）・全国48地方30%（甲子園出場回数比例）で抽選。</p>
+                </div>
+                <div class="bg-white/5 p-3 rounded-lg">
+                    <div class="text-amber-400 font-black mb-1">② リアルな戦況生成</div>
+                    <p class="text-slate-300 leading-relaxed">静岡先攻なら4回裏終了、後攻なら5回表終了までの打順・守備位置別経過を完全再現。</p>
+                </div>
+                <div class="bg-white/5 p-3 rounded-lg">
+                    <div class="text-amber-400 font-black mb-1">③ 制限時間＆メモ帳</div>
+                    <p class="text-slate-300 leading-relaxed">5回終了時のグラウンド整備を想定したカウントダウンタイマーと構成メモ機能を搭載。</p>
+                </div>
+            </div>
+
+            <button onclick="startPractice()" class="w-full sm:w-auto px-10 py-4 bg-white hover:bg-amber-300 text-[#0b3d24] font-serif-jp font-black text-lg sm:text-xl rounded-xl shadow-xl border-2 border-amber-400 transition transform hover:scale-[1.02] active:scale-[0.99] cursor-pointer flex items-center justify-center gap-3 mx-auto">
+                <span>練習を開始する（プレイボール）</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ヘッダー -->
+    <header class="shizuko-header text-white py-4 px-4 sm:px-6 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-white text-[#0b3d24] flex items-center justify-center font-serif-jp font-black text-lg border-2 border-[#0b3d24] shadow-md shrink-0">
+                    静岡
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold tracking-widest bg-white/20 px-2 py-0.5 rounded text-white">SHIZUOKA</span>
+                        <span class="text-xs font-bold text-amber-300">応援指導・サポーター練習用</span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-serif-jp font-black tracking-wide mt-0.5">
+                        高校野球応援「かまし」実践シミュレーター
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <button onclick="returnToStartScreen()" class="px-3 py-2.5 rounded-lg font-bold text-white bg-white/15 hover:bg-white/25 border border-white/40 text-xs sm:text-sm cursor-pointer shrink-0 transition">
+                    タイトルへ
+                </button>
+                <button id="rerollBtn" onclick="runFullSimulation()" class="btn-shizuko flex-grow sm:flex-grow-0 px-5 py-2.5 rounded-lg font-bold text-white flex items-center justify-center gap-2 cursor-pointer text-sm sm:text-base">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>対戦相手校変更</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+        <!-- 1. 対戦カード・公式フォーマット表示カード -->
+        <section class="bg-white rounded-xl shadow-md border-2 border-[#0b3d24] overflow-hidden">
+            <div class="bg-[#0b3d24] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                <div class="flex items-center gap-2">
+                    <span id="tournamentBadge" class="bg-white text-[#0b3d24] px-2.5 py-0.5 rounded font-black">静岡大会 (70%枠)</span>
+                    <span id="roundBadge" class="bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded font-black">準々決勝</span>
+                </div>
+                <div id="turnBadge" class="text-amber-300 font-bold">
+                    静岡：先攻（4回裏終了時点）
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-6">
+                <!-- 指定フォーマット全文表示ボックス -->
+                <div class="bg-slate-900 text-white p-4 rounded-lg border-l-4 border-amber-500 shadow-inner">
+                    <div class="text-[11px] text-slate-400 font-bold mb-1 tracking-wider">【対戦カード・戦績データ】</div>
+                    <p id="officialMatchText" class="text-base sm:text-lg md:text-xl font-bold leading-relaxed tracking-wide text-amber-50">
+                        読み込み中...
+                    </p>
+                </div>
+
+                <!-- 視覚的な対戦カード・先攻後攻ステータス -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 items-center">
+                    <!-- 先攻チーム -->
+                    <div id="topTeamCard" class="p-3.5 rounded-lg border-2 flex items-center justify-between">
+                        <div>
+                            <span class="inline-block text-xs font-black px-2 py-0.5 rounded bg-slate-800 text-white mb-1">先攻（一塁側/表攻撃）</span>
+                            <div id="topTeamName" class="text-lg sm:text-xl font-serif-jp font-black">静岡</div>
+                            <div id="topTeamSub" class="text-xs text-slate-600 mt-0.5">静岡県</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-slate-500 block">現在得点</span>
+                            <span id="topTeamRunsBig" class="font-oswald text-3xl font-bold">0</span>
+                        </div>
+                    </div>
+
+                    <!-- VS & 状況バッジ -->
+                    <div class="text-center py-2 px-3 bg-slate-100 rounded-lg border border-slate-300">
+                        <div id="matchRoundCenter" class="text-xs font-black text-[#0b3d24]">全国高校野球選手権 静岡大会</div>
+                        <div class="font-oswald text-2xl font-black text-slate-700 my-0.5">VS</div>
+                        <div id="simulationCutoffInfo" class="text-xs font-bold text-red-700 bg-red-100 border border-red-300 rounded px-2 py-1 inline-block">
+                            4回裏終了時点の戦況
+                        </div>
+                    </div>
+
+                    <!-- 後攻チーム -->
+                    <div id="bottomTeamCard" class="p-3.5 rounded-lg border-2 flex items-center justify-between">
+                        <div>
+                            <span class="inline-block text-xs font-black px-2 py-0.5 rounded bg-slate-800 text-white mb-1">後攻（三塁側/裏攻撃）</span>
+                            <div id="bottomTeamName" class="text-lg sm:text-xl font-serif-jp font-black">対戦相手校</div>
+                            <div id="bottomTeamSub" class="text-xs text-slate-600 mt-0.5">地方名</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-slate-500 block">現在得点</span>
+                            <span id="bottomTeamRunsBig" class="font-oswald text-3xl font-bold">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 電光掲示板風スコアボード -->
+        <section class="scoreboard-panel rounded-xl p-4 sm:p-5 text-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    <h2 class="text-sm sm:text-base font-bold tracking-wider text-slate-200">SCOREBOARD（試合経過スコア）</h2>
+                </div>
+                <div id="gameSituationSummary" class="text-xs sm:text-sm font-bold px-3 py-1 rounded bg-slate-800 border border-slate-600 text-amber-300">
+                    戦況分析中...
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-center border-collapse font-oswald text-base sm:text-lg min-w-[480px]">
+                    <thead>
+                        <tr class="border-b-2 border-slate-600 text-slate-400 text-xs sm:text-sm">
+                            <th class="py-2 px-3 text-left font-sans w-40 sm:w-48">チーム名</th>
+                            <th class="py-2 px-2 w-10">1</th>
+                            <th class="py-2 px-2 w-10">2</th>
+                            <th class="py-2 px-2 w-10">3</th>
+                            <th class="py-2 px-2 w-10">4</th>
+                            <th class="py-2 px-2 w-10">5</th>
+                            <th class="py-2 px-2 w-10 text-slate-600">6</th>
+                            <th class="py-2 px-2 w-10 text-slate-600">7</th>
+                            <th class="py-2 px-2 w-10 text-slate-600">8</th>
+                            <th class="py-2 px-2 w-10 text-slate-600">9</th>
+                            <th class="py-2 px-3 w-12 border-l-2 border-slate-600 text-amber-400">計</th>
+                            <th class="py-2 px-2 w-10 text-slate-300">安</th>
+                            <th class="py-2 px-2 w-10 text-slate-300">失</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scoreboardBody" class="divide-y divide-slate-700">
+                        <!-- JSで動的に挿入 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- かましポイント・戦況ヒント -->
+            <div class="mt-4 pt-3 border-t border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-300">
+                <div id="kamashiHintBox" class="flex items-start gap-2">
+                    <span class="bg-emerald-700 text-white font-bold px-2 py-0.5 rounded shrink-0">かまし材料</span>
+                    <span id="kamashiHintText" class="leading-relaxed">相手校の伝統・戦績・現在の点差を踏まえてエール交換を組み立てよう！</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. イニング別詳細試合展開（打順・守備位置完全整合） -->
+        <section class="bg-white rounded-xl shadow-md border border-slate-300 p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b-2 border-[#0b3d24]">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-serif-jp font-black text-[#0b3d24] flex items-center gap-2">
+                        <span>イニング別 試合展開詳細</span>
+                    </h2>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        ※選手名は非表示（打順・守備位置表記）。打順の連続性・アウトカウント・得点はすべて完全連動しています。
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="toggleAllInnings(true)" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded cursor-pointer">すべて展開</button>
+                    <button onclick="toggleAllInnings(false)" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-1.5 rounded cursor-pointer">すべて折りたたむ</button>
+                </div>
+            </div>
+
+            <!-- 両チームのスタメン守備位置一覧（折りたたみ式） -->
+            <details class="mb-4 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                <summary class="text-xs sm:text-sm font-bold text-[#0b3d24] cursor-pointer select-none">
+                    ▶ 両チームのスターティングオーダー（打順・守備位置）を確認する
+                </summary>
+                <div id="lineupsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3 pt-3 border-t border-slate-200 text-xs">
+                    <!-- JSで挿入 -->
+                </div>
+            </details>
+
+            <!-- 各イニングの経過タイムライン -->
+            <div id="inningsTimeline" class="space-y-4">
+                <!-- JSで動的に挿入 -->
+            </div>
+        </section>
+
+        <!-- 4. 練習サポートツール（かましメモ＆グラウンド整備タイマー） -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- かましセリフ・構成メモ -->
+            <div class="bg-white rounded-xl shadow border border-slate-300 p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-black text-[#0b3d24] flex items-center gap-1.5">
+                        <span>📝 かまし構成メモ（ブラウザ自動保存）</span>
+                    </h3>
+                    <button onclick="clearKamashiMemo()" class="text-xs text-slate-500 hover:text-red-600 underline cursor-pointer">クリア</button>
+                </div>
+                <textarea id="kamashiMemo" rows="4" placeholder="例：「○○！甲子園△回出場、歴史と伝統は認めるが、今日のスコアを見ろ！静岡の猛打の前に…」など、練習用の掛け合いメモを自由に記入できます。" class="w-full flex-grow text-sm p-3 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0b3d24] bg-slate-50"></textarea>
+            </div>
+
+            <!-- グラウンド整備・エール交換タイマー -->
+            <div class="bg-white rounded-xl shadow border border-slate-300 p-4 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-black text-[#0b3d24] mb-1">⏱️ エール交換・かまし制限時間タイマー</h3>
+                    <p class="text-xs text-slate-600 mb-3">5回終了時のグラウンド整備時間（約3分〜5分）を想定した発声時間計測用です。</p>
+                </div>
+                <div class="bg-slate-900 text-white rounded-lg p-3 flex items-center justify-between">
+                    <div id="timerDisplay" class="font-oswald text-3xl sm:text-4xl font-bold led-text tracking-wider px-2">
+                        03:00
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setTimer(180)" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-xs font-bold cursor-pointer">3分</button>
+                        <button onclick="setTimer(240)" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded text-xs font-bold cursor-pointer">4分</button>
+                        <button id="timerToggleBtn" onclick="toggleTimer()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-bold cursor-pointer">スタート</button>
+                        <button onclick="resetTimer()" class="px-2.5 py-1.5 bg-slate-600 hover:bg-slate-500 rounded text-xs font-bold cursor-pointer">リセット</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-[#062415] text-slate-300 text-center py-4 px-4 text-xs mt-8">
+        <p class="font-bold text-white">静岡 応援練習シミュレーター</p>
+        <p class="mt-1 text-slate-400">※本ツールは応援・エール交換の練習用に作成された完全オフライン対応Webアプリです。</p>
+    </footer>
+
+<script>
+/**
+ * ============================================================================
+ * 1. マスターデータ定義（静岡県内加盟校・全国48地方甲子園出場校・対戦成績）
+ * ============================================================================
+ */
+
+// 静岡県の高校野球加盟校リスト（静岡を除く実在校・甲子園出場回数・2022〜2026年度公式戦での静岡から見た対戦成績）
+const SHIZUOKA_SCHOOLS = [
+    { name: "常葉大菊川", koshien: 7, record: "1勝1敗" },
+    { name: "浜松開誠館", koshien: 1, record: "1勝2敗" },
+    { name: "聖隷クリストファー", koshien: 0, record: "1勝1敗" },
+    { name: "加藤学園", koshien: 1, record: "1勝1敗" },
+    { name: "東海大静岡翔洋", koshien: 7, record: "1勝1敗" },
+    { name: "掛川西", koshien: 6, record: "2勝1敗" },
+    { name: "日大三島", koshien: 2, record: "0勝2敗" },
+    { name: "藤枝明誠", koshien: 1, record: "1勝0敗" },
+    { name: "静岡商業", koshien: 9, record: "1勝0敗" },
+    { name: "浜松商業", koshien: 8, record: "1勝0敗" },
+    { name: "静岡市立", koshien: 2, record: "2勝0敗" },
+    { name: "清水東", koshien: 3, record: "1勝0敗" },
+    { name: "清水桜が丘", koshien: 0, record: "1勝0敗" },
+    { name: "韮山", koshien: 3, record: "なし" },
+    { name: "沼津東", koshien: 2, record: "なし" },
+    { name: "富士", koshien: 1, record: "1勝0敗" },
+    { name: "浜松工業", koshien: 4, record: "1勝0敗" },
+    { name: "駿河総合", koshien: 0, record: "1勝1敗" },
+    { name: "飛龍", koshien: 0, record: "1勝0敗" },
+    { name: "知徳", koshien: 0, record: "1勝0敗" },
+    { name: "御殿場西", koshien: 0, record: "1勝0敗" },
+    { name: "島田商業", koshien: 5, record: "1勝0敗" },
+    { name: "磐田東", koshien: 1, record: "0勝1敗" },
+    { name: "袋井", koshien: 0, record: "1勝0敗" },
+    { name: "浜名", koshien: 1, record: "なし" },
+    { name: "浜松西", koshien: 1, record: "なし" },
+    { name: "浜松北", koshien: 0, record: "1勝0敗" },
+    { name: "静岡学園", koshien: 0, record: "2勝0敗" },
+    { name: "星陵", koshien: 0, record: "1勝0敗" },
+    { name: "三島南", koshien: 0, record: "なし" },
+    { name: "桐陽", koshien: 0, record: "1勝0敗" },
+    { name: "静清", koshien: 0, record: "1勝0敗" },
+    { name: "常葉大橘", koshien: 2, record: "1勝0敗" },
+    { name: "焼津中央", koshien: 0, record: "1勝0敗" },
+    { name: "藤枝東", koshien: 0, record: "1勝0敗" },
+    { name: "島田樟誠", koshien: 0, record: "なし" },
+    { name: "榛原", koshien: 0, record: "なし" },
+    { name: "相良", koshien: 0, record: "なし" },
+    { name: "清流館", koshien: 0, record: "なし" },
+    { name: "科学技術", koshien: 0, record: "2勝0敗" },
+    { name: "静岡東", koshien: 0, record: "1勝0敗" },
+    { name: "静岡北", koshien: 0, record: "なし" },
+    { name: "静岡西", koshien: 0, record: "1勝0敗" },
+    { name: "静岡農業", koshien: 0, record: "なし" },
+    { name: "清水西", koshien: 0, record: "なし" },
+    { name: "清水国際", koshien: 0, record: "なし" },
+    { name: "城南静岡", koshien: 0, record: "1勝0敗" },
+    { name: "富士宮西", koshien: 0, record: "なし" },
+    { name: "富士宮北", koshien: 0, record: "なし" },
+    { name: "富士宮東", koshien: 0, record: "なし" },
+    { name: "富士東", koshien: 0, record: "なし" },
+    { name: "吉原", koshien: 0, record: "なし" },
+    { name: "吉原工業", koshien: 0, record: "なし" },
+    { name: "沼津商業", koshien: 0, record: "なし" },
+    { name: "沼津西", koshien: 0, record: "なし" },
+    { name: "沼津工業", koshien: 0, record: "なし" },
+    { name: "沼津城北", koshien: 0, record: "なし" },
+    { name: "誠恵", koshien: 0, record: "なし" },
+    { name: "加藤学園暁秀", koshien: 0, record: "なし" },
+    { name: "三島北", koshien: 0, record: "なし" },
+    { name: "伊豆中央", koshien: 0, record: "なし" },
+    { name: "伊豆伊東", koshien: 0, record: "なし" },
+    { name: "下田", koshien: 0, record: "なし" },
+    { name: "松崎", koshien: 0, record: "なし" },
+    { name: "稲取", koshien: 0, record: "なし" },
+    { name: "裾野", koshien: 0, record: "なし" },
+    { name: "御殿場", koshien: 0, record: "なし" },
+    { name: "御殿場南", koshien: 0, record: "なし" },
+    { name: "小山", koshien: 0, record: "なし" },
+    { name: "富岳館", koshien: 0, record: "なし" },
+    { name: "藤枝北", koshien: 0, record: "なし" },
+    { name: "藤枝西", koshien: 0, record: "なし" },
+    { name: "島田", koshien: 0, record: "1勝0敗" },
+    { name: "島田工業", koshien: 0, record: "なし" },
+    { name: "金谷", koshien: 0, record: "なし" },
+    { name: "川根", koshien: 0, record: "なし" },
+    { name: "掛川東", koshien: 0, record: "1勝0敗" },
+    { name: "掛川工業", koshien: 0, record: "なし" },
+    { name: "横須賀", koshien: 0, record: "なし" },
+    { name: "小笠", koshien: 0, record: "なし" },
+    { name: "菊川南陵", koshien: 0, record: "なし" },
+    { name: "磐田南", koshien: 0, record: "1勝0敗" },
+    { name: "磐田西", koshien: 0, record: "なし" },
+    { name: "磐田北", koshien: 0, record: "なし" },
+    { name: "磐田農業", koshien: 0, record: "なし" },
+    { name: "袋井商業", koshien: 0, record: "なし" },
+    { name: "天竜", koshien: 0, record: "なし" },
+    { name: "浜松南", koshien: 0, record: "1勝0敗" },
+    { name: "浜松東", koshien: 0, record: "なし" },
+    { name: "浜松湖東", koshien: 0, record: "1勝0敗" },
+    { name: "浜松市立", koshien: 0, record: "なし" },
+    { name: "浜松江之島", koshien: 0, record: "なし" },
+    { name: "浜松大平台", koshien: 0, record: "なし" },
+    { name: "浜松学院", koshien: 0, record: "なし" },
+    { name: "浜松日体", koshien: 0, record: "なし" },
+    { name: "浜松修学舎", koshien: 0, record: "なし" },
+    { name: "浜松城北工業", koshien: 0, record: "なし" },
+    { name: "浜松湖北", koshien: 0, record: "なし" },
+    { name: "浜北西", koshien: 0, record: "なし" },
+    { name: "湖西", koshien: 0, record: "なし" },
+    { name: "新居", koshien: 0, record: "なし" },
+    { name: "オイスカ浜松国際", koshien: 0, record: "なし" }
+];
+
+// 全国48地方大会（静岡を除く）と、各地方の夏の甲子園出場経験校・出場回数・静高との過去の公式戦対戦成績
+const NATIONAL_REGIONS = {
+    "北北海道": [
+        { name: "旭川実", koshien: 5, record: "なし" },
+        { name: "白樺学園", koshien: 4, record: "なし" },
+        { name: "クラーク国際", koshien: 2, record: "なし" },
+        { name: "旭川大高", koshien: 10, record: "なし" },
+        { name: "帯広農", koshien: 2, record: "なし" },
+        { name: "滝川西", koshien: 4, record: "なし" },
+        { name: "旭川工", koshien: 5, record: "なし" },
+        { name: "釧路工", koshien: 3, record: "なし" },
+        { name: "網走南ヶ丘", koshien: 2, record: "なし" }
+    ],
+    "南北海道": [
+        { name: "北海", koshien: 40, record: "1勝1敗" },
+        { name: "駒大苫小牧", koshien: 7, record: "なし" },
+        { name: "札幌第一", koshien: 3, record: "なし" },
+        { name: "北照", koshien: 5, record: "なし" },
+        { name: "札幌大谷", koshien: 1, record: "なし" },
+        { name: "函館大有斗", koshien: 7, record: "なし" },
+        { name: "東海大札幌", koshien: 4, record: "なし" },
+        { name: "札幌日大", koshien: 1, record: "なし" }
+    ],
+    "青森": [
+        { name: "青森山田", koshien: 12, record: "なし" },
+        { name: "八戸学院光星", koshien: 12, record: "なし" },
+        { name: "弘前学院聖愛", koshien: 3, record: "なし" },
+        { name: "青森", koshien: 5, record: "なし" },
+        { name: "東奥義塾", koshien: 4, record: "なし" },
+        { name: "三沢", koshien: 3, record: "なし" }
+    ],
+    "岩手": [
+        { name: "花巻東", koshien: 12, record: "なし" },
+        { name: "盛岡大付", koshien: 11, record: "なし" },
+        { name: "一関学院", koshien: 7, record: "なし" },
+        { name: "専大北上", koshien: 6, record: "なし" },
+        { name: "盛岡一", koshien: 9, record: "なし" },
+        { name: "福岡", koshien: 10, record: "なし" }
+    ],
+    "秋田": [
+        { name: "秋田商", koshien: 18, record: "なし" },
+        { name: "金足農", koshien: 7, record: "なし" },
+        { name: "明桜", koshien: 11, record: "なし" },
+        { name: "秋田", koshien: 19, record: "なし" },
+        { name: "能代松陽", koshien: 5, record: "なし" }
+    ],
+    "山形": [
+        { name: "日大山形", koshien: 19, record: "なし" },
+        { name: "鶴岡東", koshien: 8, record: "なし" },
+        { name: "羽黒", koshien: 2, record: "なし" },
+        { name: "山形中央", koshien: 2, record: "なし" },
+        { name: "酒田南", koshien: 10, record: "なし" }
+    ],
+    "宮城": [
+        { name: "仙台育英", koshien: 30, record: "なし" },
+        { name: "東北", koshien: 22, record: "1勝0敗" },
+        { name: "聖和学園", koshien: 1, record: "なし" },
+        { name: "利府", koshien: 1, record: "なし" },
+        { name: "東陵", koshien: 1, record: "なし" }
+    ],
+    "福島": [
+        { name: "聖光学院", koshien: 19, record: "なし" },
+        { name: "学法石川", koshien: 9, record: "なし" },
+        { name: "日大東北", koshien: 8, record: "なし" },
+        { name: "磐城", koshien: 7, record: "なし" },
+        { name: "福島商", koshien: 7, record: "なし" }
+    ],
+    "茨城": [
+        { name: "常総学院", koshien: 17, record: "なし" },
+        { name: "土浦日大", koshien: 5, record: "なし" },
+        { name: "明秀日立", koshien: 2, record: "なし" },
+        { name: "霞ヶ浦", koshien: 3, record: "なし" },
+        { name: "水戸商", koshien: 11, record: "なし" },
+        { name: "竜ヶ崎一", koshien: 9, record: "なし" }
+    ],
+    "栃木": [
+        { name: "作新学院", koshien: 16, record: "0勝1敗" },
+        { name: "文星芸大付", koshien: 11, record: "なし" },
+        { name: "國學院栃木", koshien: 2, record: "なし" },
+        { name: "石橋", koshien: 1, record: "なし" },
+        { name: "宇都宮工", koshien: 5, record: "なし" }
+    ],
+    "群馬": [
+        { name: "前橋育英", koshien: 7, record: "なし" },
+        { name: "健大高崎", koshien: 4, record: "なし" },
+        { name: "桐生第一", koshien: 11, record: "なし" },
+        { name: "高崎商", koshien: 11, record: "なし" },
+        { name: "前橋工", koshien: 9, record: "なし" },
+        { name: "樹徳", koshien: 3, record: "なし" }
+    ],
+    "埼玉": [
+        { name: "浦和学院", koshien: 15, record: "なし" },
+        { name: "花咲徳栄", koshien: 8, record: "なし" },
+        { name: "春日部共栄", koshien: 5, record: "なし" },
+        { name: "聖望学園", koshien: 4, record: "なし" },
+        { name: "大宮東", koshien: 2, record: "なし" },
+        { name: "上尾", koshien: 4, record: "なし" }
+    ],
+    "千葉": [
+        { name: "習志野", koshien: 9, record: "0勝1敗" },
+        { name: "木更津総合", koshien: 8, record: "0勝1敗" },
+        { name: "銚子商", koshien: 12, record: "0勝1敗" },
+        { name: "東海大市原望洋", koshien: 2, record: "なし" },
+        { name: "専大松戸", koshien: 3, record: "なし" },
+        { name: "市立船橋", koshien: 6, record: "なし" },
+        { name: "成田", koshien: 7, record: "なし" }
+    ],
+    "東東京": [
+        { name: "帝京", koshien: 12, record: "なし" },
+        { name: "二松学舎大付", koshien: 5, record: "なし" },
+        { name: "関東一", koshien: 9, record: "なし" },
+        { name: "修徳", koshien: 5, record: "なし" },
+        { name: "城東", koshien: 2, record: "なし" },
+        { name: "共栄学園", koshien: 1, record: "なし" }
+    ],
+    "西東京": [
+        { name: "早稲田実", koshien: 30, record: "1勝1敗" },
+        { name: "日大三", koshien: 19, record: "0勝1敗" },
+        { name: "東海大菅生", koshien: 5, record: "なし" },
+        { name: "國學院久我山", koshien: 4, record: "なし" },
+        { name: "八王子", koshien: 1, record: "なし" },
+        { name: "日大鶴ヶ丘", koshien: 3, record: "なし" }
+    ],
+    "神奈川": [
+        { name: "横浜", koshien: 20, record: "0勝1敗" },
+        { name: "東海大相模", koshien: 12, record: "0勝2敗" },
+        { name: "慶應", koshien: 19, record: "1勝0敗" },
+        { name: "桐蔭学園", koshien: 6, record: "なし" },
+        { name: "横浜商", koshien: 7, record: "なし" },
+        { name: "桐光学園", koshien: 4, record: "なし" }
+    ],
+    "山梨": [
+        { name: "山梨学院", koshien: 10, record: "なし" },
+        { name: "東海大甲府", koshien: 14, record: "なし" },
+        { name: "日本航空", koshien: 7, record: "なし" },
+        { name: "甲府工", koshien: 8, record: "なし" },
+        { name: "市川", koshien: 2, record: "なし" }
+    ],
+    "長野": [
+        { name: "松商学園", koshien: 37, record: "2勝0敗" },
+        { name: "佐久長聖", koshien: 9, record: "なし" },
+        { name: "上田西", koshien: 3, record: "なし" },
+        { name: "長野日大", koshien: 1, record: "なし" },
+        { name: "東海大諏訪", koshien: 3, record: "なし" }
+    ],
+    "新潟": [
+        { name: "日本文理", koshien: 12, record: "なし" },
+        { name: "中越", koshien: 11, record: "なし" },
+        { name: "新潟明訓", koshien: 7, record: "なし" },
+        { name: "東京学館新潟", koshien: 1, record: "なし" },
+        { name: "新潟産大付", koshien: 1, record: "なし" }
+    ],
+    "富山": [
+        { name: "富山商", koshien: 17, record: "1勝0敗" },
+        { name: "高岡商", koshien: 22, record: "なし" },
+        { name: "富山第一", koshien: 3, record: "なし" },
+        { name: "新湊", koshien: 5, record: "なし" },
+        { name: "氷見", koshien: 1, record: "なし" }
+    ],
+    "石川": [
+        { name: "星稜", koshien: 22, record: "0勝1敗" },
+        { name: "金沢", koshien: 13, record: "なし" },
+        { name: "日本航空石川", koshien: 3, record: "なし" },
+        { name: "遊学館", koshien: 6, record: "なし" },
+        { name: "小松大谷", koshien: 3, record: "なし" }
+    ],
+    "福井": [
+        { name: "福井商", koshien: 22, record: "1勝1敗" },
+        { name: "敦賀気比", koshien: 12, record: "0勝1敗" },
+        { name: "北陸", koshien: 5, record: "なし" },
+        { name: "福井工大福井", koshien: 8, record: "なし" },
+        { name: "坂井", koshien: 1, record: "なし" }
+    ],
+    "愛知": [
+        { name: "中京大中京", koshien: 29, record: "0勝2敗" },
+        { name: "東邦", koshien: 17, record: "1勝0敗" },
+        { name: "愛工大名電", koshien: 14, record: "なし" },
+        { name: "享栄", koshien: 8, record: "なし" },
+        { name: "豊川", koshien: 2, record: "なし" },
+        { name: "誉", koshien: 1, record: "なし" }
+    ],
+    "岐阜": [
+        { name: "県岐阜商", koshien: 30, record: "1勝2敗" },
+        { name: "大垣日大", koshien: 6, record: "なし" },
+        { name: "中京", koshien: 7, record: "なし" },
+        { name: "市岐阜商", koshien: 4, record: "なし" },
+        { name: "岐阜城北", koshien: 4, record: "なし" }
+    ],
+    "三重": [
+        { name: "三重", koshien: 13, record: "0勝1敗" },
+        { name: "菰野", koshien: 3, record: "なし" },
+        { name: "いなべ総合", koshien: 2, record: "なし" },
+        { name: "海星", koshien: 11, record: "なし" },
+        { name: "津田学園", koshien: 2, record: "1勝0敗" },
+        { name: "宇治山田商", koshien: 3, record: "なし" }
+    ],
+    "滋賀": [
+        { name: "近江", koshien: 17, record: "なし" },
+        { name: "滋賀学園", koshien: 2, record: "なし" },
+        { name: "比叡山", koshien: 9, record: "なし" },
+        { name: "彦根東", koshien: 2, record: "なし" },
+        { name: "北大津", koshien: 3, record: "なし" }
+    ],
+    "京都": [
+        { name: "龍谷大平安", koshien: 34, record: "1勝1敗" },
+        { name: "京都国際", koshien: 3, record: "なし" },
+        { name: "鳥羽", koshien: 6, record: "なし" },
+        { name: "立命館宇治", koshien: 4, record: "なし" },
+        { name: "京都外大西", koshien: 9, record: "なし" },
+        { name: "福知山成美", koshien: 4, record: "なし" }
+    ],
+    "大阪": [
+        { name: "PL学園", koshien: 17, record: "0勝1敗" },
+        { name: "大阪桐蔭", koshien: 13, record: "0勝1敗" },
+        { name: "浪商", koshien: 13, record: "0勝1敗" },
+        { name: "履正社", koshien: 5, record: "0勝1敗" },
+        { name: "北陽", koshien: 6, record: "なし" },
+        { name: "興國", koshien: 5, record: "なし" },
+        { name: "明星", koshien: 8, record: "なし" }
+    ],
+    "兵庫": [
+        { name: "報徳学園", koshien: 16, record: "0勝1敗" },
+        { name: "東洋大姫路", koshien: 12, record: "なし" },
+        { name: "社", koshien: 2, record: "なし" },
+        { name: "明石商", koshien: 2, record: "なし" },
+        { name: "育英", koshien: 7, record: "なし" },
+        { name: "滝川二", koshien: 4, record: "なし" },
+        { name: "関西学院", koshien: 7, record: "なし" }
+    ],
+    "奈良": [
+        { name: "天理", koshien: 29, record: "1勝1敗" },
+        { name: "智辯学園", koshien: 22, record: "なし" },
+        { name: "郡山", koshien: 6, record: "なし" },
+        { name: "奈良大付", koshien: 2, record: "なし" },
+        { name: "高田商", koshien: 3, record: "なし" }
+    ],
+    "和歌山": [
+        { name: "智辯和歌山", koshien: 27, record: "なし" },
+        { name: "市立和歌山", koshien: 6, record: "なし" },
+        { name: "桐蔭", koshien: 20, record: "0勝1敗" },
+        { name: "箕島", koshien: 8, record: "0勝1敗" },
+        { name: "向陽", koshien: 14, record: "なし" }
+    ],
+    "岡山": [
+        { name: "岡山理大付", koshien: 5, record: "なし" },
+        { name: "創志学園", koshien: 4, record: "なし" },
+        { name: "倉敷商", koshien: 11, record: "なし" },
+        { name: "関西", koshien: 9, record: "なし" },
+        { name: "おかやま山陽", koshien: 2, record: "なし" }
+    ],
+    "広島": [
+        { name: "広陵", koshien: 25, record: "1勝2敗" },
+        { name: "広島商", koshien: 23, record: "1勝1敗" },
+        { name: "広島新庄", koshien: 3, record: "なし" },
+        { name: "如水館", koshien: 5, record: "なし" },
+        { name: "崇徳", koshien: 2, record: "なし" }
+    ],
+    "鳥取": [
+        { name: "鳥取城北", koshien: 6, record: "なし" },
+        { name: "米子東", koshien: 14, record: "1勝0敗" },
+        { name: "鳥取西", koshien: 23, record: "1勝0敗" },
+        { name: "八頭", koshien: 8, record: "なし" },
+        { name: "境", koshien: 4, record: "なし" }
+    ],
+    "島根": [
+        { name: "開星", koshien: 11, record: "なし" },
+        { name: "石見智翠館", koshien: 11, record: "なし" },
+        { name: "大社", koshien: 9, record: "なし" },
+        { name: "浜田", koshien: 12, record: "なし" },
+        { name: "立正大淞南", koshien: 3, record: "なし" }
+    ],
+    "山口": [
+        { name: "宇部商", koshien: 12, record: "なし" },
+        { name: "下関国際", koshien: 3, record: "なし" },
+        { name: "南陽工", koshien: 4, record: "なし" },
+        { name: "岩国", koshien: 5, record: "なし" },
+        { name: "柳井", koshien: 7, record: "なし" },
+        { name: "高川学園", koshien: 2, record: "なし" }
+    ],
+    "香川": [
+        { name: "高松商", koshien: 23, record: "0勝2敗" },
+        { name: "英明", koshien: 4, record: "なし" },
+        { name: "尽誠学園", koshien: 11, record: "なし" },
+        { name: "丸亀城西", koshien: 5, record: "なし" },
+        { name: "観音寺中央", koshien: 2, record: "なし" }
+    ],
+    "徳島": [
+        { name: "徳島商", koshien: 24, record: "1勝0敗" },
+        { name: "鳴門", koshien: 14, record: "なし" },
+        { name: "池田", koshien: 9, record: "なし" },
+        { name: "鳴門渦潮", koshien: 8, record: "なし" },
+        { name: "生光学園", koshien: 1, record: "なし" }
+    ],
+    "愛媛": [
+        { name: "松山商", koshien: 26, record: "0勝1敗" },
+        { name: "今治西", koshien: 13, record: "なし" },
+        { name: "済美", koshien: 6, record: "なし" },
+        { name: "宇和島東", koshien: 9, record: "なし" },
+        { name: "小松", koshien: 1, record: "なし" }
+    ],
+    "高知": [
+        { name: "明徳義塾", koshien: 23, record: "0勝1敗" },
+        { name: "高知", koshien: 13, record: "なし" },
+        { name: "高知商", koshien: 23, record: "1勝1敗" },
+        { name: "土佐", koshien: 4, record: "なし" },
+        { name: "高知中央", koshien: 1, record: "なし" }
+    ],
+    "福岡": [
+        { name: "西日本短大付", koshien: 7, record: "なし" },
+        { name: "九州国際大付", koshien: 9, record: "なし" },
+        { name: "福岡大大濠", koshien: 3, record: "なし" },
+        { name: "東筑", koshien: 6, record: "なし" },
+        { name: "小倉", koshien: 10, record: "なし" },
+        { name: "飯塚", koshien: 1, record: "なし" }
+    ],
+    "佐賀": [
+        { name: "佐賀北", koshien: 6, record: "なし" },
+        { name: "龍谷", koshien: 3, record: "なし" },
+        { name: "佐賀商", koshien: 16, record: "なし" },
+        { name: "鳥栖", koshien: 3, record: "なし" },
+        { name: "神埼清明", koshien: 1, record: "なし" }
+    ],
+    "長崎": [
+        { name: "海星", koshien: 19, record: "なし" },
+        { name: "創成館", koshien: 4, record: "なし" },
+        { name: "長崎日大", koshien: 10, record: "なし" },
+        { name: "清峰", koshien: 4, record: "なし" },
+        { name: "長崎商", koshien: 8, record: "なし" }
+    ],
+    "熊本": [
+        { name: "熊本工", koshien: 22, record: "1勝0敗" },
+        { name: "九州学院", koshien: 9, record: "なし" },
+        { name: "済々黌", koshien: 7, record: "1勝0敗" },
+        { name: "秀岳館", koshien: 3, record: "なし" },
+        { name: "東海大熊本星翔", koshien: 3, record: "なし" }
+    ],
+    "大分": [
+        { name: "明豊", koshien: 10, record: "なし" },
+        { name: "大分商", koshien: 15, record: "なし" },
+        { name: "津久見", koshien: 12, record: "0勝1敗" },
+        { name: "柳ヶ浦", koshien: 8, record: "なし" },
+        { name: "藤蔭", koshien: 3, record: "なし" }
+    ],
+    "宮崎": [
+        { name: "宮崎商", koshien: 6, record: "なし" },
+        { name: "日南学園", koshien: 9, record: "なし" },
+        { name: "延岡学園", koshien: 7, record: "なし" },
+        { name: "富島", koshien: 2, record: "なし" },
+        { name: "宮崎学園", koshien: 1, record: "なし" }
+    ],
+    "鹿児島": [
+        { name: "神村学園", koshien: 7, record: "なし" },
+        { name: "鹿児島実", koshien: 19, record: "なし" },
+        { name: "樟南", koshien: 20, record: "なし" },
+        { name: "鹿屋中央", koshien: 1, record: "なし" },
+        { name: "鹿児島城西", koshien: 1, record: "なし" }
+    ],
+    "沖縄": [
+        { name: "興南", koshien: 14, record: "なし" },
+        { name: "沖縄尚学", koshien: 10, record: "なし" },
+        { name: "沖縄水産", koshien: 9, record: "なし" },
+        { name: "八重山商工", koshien: 1, record: "なし" },
+        { name: "エナジックスポーツ", koshien: 1, record: "なし" }
+    ]
+};
+
+const SHIZUOKA_ROUNDS = ["1回戦", "2回戦", "3回戦", "4回戦", "準々決勝", "準決勝", "決勝"];
+const NATIONAL_ROUNDS = ["1回戦", "2回戦", "準々決勝", "準決勝", "決勝"];
+
+/**
+ * ============================================================================
+ * 2. 厳密な野球試合展開シミュレーター（打順・守備位置・アウト・得点の完全整合）
+ * ============================================================================
+ */
+
+// 守備位置のバリエーションを生成（高校野球ルールに準拠：1番〜9番の全員が守備位置を持つ）
+function generateTeamLineup() {
+    const basePositions = ["投手", "捕手", "一塁手", "二塁手", "三塁手", "遊撃手", "左翼手", "中堅手", "右翼手"];
+    // 打順らしい守備位置配置パターンをいくつか用意
+    const patterns = [
+        ["中堅手", "二塁手", "遊撃手", "一塁手", "右翼手", "三塁手", "左翼手", "捕手", "投手"],
+        ["遊撃手", "中堅手", "三塁手", "捕手", "一塁手", "左翼手", "右翼手", "二塁手", "投手"],
+        ["二塁手", "左翼手", "中堅手", "一塁手", "三塁手", "捕手", "遊撃手", "右翼手", "投手"],
+        ["中堅手", "遊撃手", "一塁手", "三塁手", "捕手", "右翼手", "二塁手", "投手", "左翼手"],
+        ["左翼手", "二塁手", "遊撃手", "一塁手", "捕手", "中堅手", "三塁手", "右翼手", "投手"],
+        ["右翼手", "中堅手", "遊撃手", "一塁手", "三塁手", "左翼手", "二塁手", "捕手", "投手"]
+    ];
+    const chosen = patterns[Math.floor(Math.random() * patterns.length)];
+    return chosen.map((pos, idx) => ({
+        order: idx + 1,
+        position: pos,
+        label: `${idx + 1}番・${pos}`
+    }));
+}
+
+// 1イニング分の攻撃を完全に矛盾なくシミュレートするエンジン
+function simulateHalfInning(teamState, inningNum, isTop, opponentName, isShizukoOffense) {
+    let outs = 0;
+    // 塁状況: [1塁, 2塁, 3塁] にはランナーの打順・守備位置ラベルが入る（nullなら空）
+    let bases = [null, null, null];
+    let runsScored = 0;
+    let hitsCount = 0;
+    let errorsAgainstDefense = 0;
+    const events = [];
+
+    // チームごとの攻撃力補正（点差が極端になりすぎないよう自然な高校野球の展開に調整）
+    const offenseFactor = 0.9 + Math.random() * 0.35;
+
+    while (outs < 3) {
+        const batterIdx = teamState.batterIndex;
+        const batter = teamState.lineup[batterIdx];
+        teamState.batterIndex = (teamState.batterIndex + 1) % 9;
+
+        const outPrefix = `【${outs}死${formatBases(bases)}】`;
+        const roll = Math.random() * offenseFactor;
+
+        // ランナーがいる場合の盗塁・暴投イベント（低確率）
+        if (outs < 2 && (bases[0] || bases[1]) && Math.random() < 0.08) {
+            if (bases[0] && !bases[1]) {
+                const runner = bases[0];
+                if (Math.random() < 0.75) {
+                    bases[1] = runner;
+                    bases[0] = null;
+                    events.push(`${outPrefix} ${batter.label}の打席中、一塁走者（${runner}）が二塁盗塁成功！`);
+                } else {
+                    bases[0] = null;
+                    outs++;
+                    events.push(`${outPrefix} ${batter.label}の打席中、一塁走者（${runner}）が二盗を試みるも相手捕手の好送球でタッチアウト！（${outs}アウト）`);
+                    if (outs >= 3) break;
+                }
+            } else if (bases[1] && !bases[2] && Math.random() < 0.4) {
+                const runner = bases[1];
+                bases[2] = runner;
+                bases[1] = null;
+                events.push(`${outPrefix} 相手投手の暴投により、二塁走者（${runner}）が三塁へ進塁！`);
+            }
+        }
+
+        const currentPrefix = `【${outs}死${formatBases(bases)}】`;
+
+        // 送りバント判定（無死または一死で1塁・2塁にランナーがいて、2番・7番・8番・9番打者の場合）
+        if (outs < 2 && (bases[0] || bases[1]) && !bases[2] && [2, 7, 8, 9].includes(batter.order) && Math.random() < 0.38) {
+            const buntFielders = ["投手", "捕手", "一塁手", "三塁手"];
+            const f = buntFielders[Math.floor(Math.random() * buntFielders.length)];
+            outs++;
+            if (bases[1] && bases[0]) {
+                bases[2] = bases[1];
+                bases[1] = bases[0];
+                bases[0] = null;
+                events.push(`${currentPrefix} ${batter.label}が${f}前へ確実な送りバントを決め、走者はそれぞれ二・三塁へ進塁。（${outs}アウト）`);
+            } else if (bases[1]) {
+                bases[2] = bases[1];
+                bases[1] = null;
+                events.push(`${currentPrefix} ${batter.label}が${f}前へ送りバント成功！走者は三塁へ。（${outs}アウト）`);
+            } else if (bases[0]) {
+                bases[1] = bases[0];
+                bases[0] = null;
+                events.push(`${currentPrefix} ${batter.label}が${f}前へ手堅く送りバントを決め、走者を二塁へ進める。（${outs}アウト）`);
+            }
+            continue;
+        }
+
+        // 打席結果の抽選
+        if (roll < 0.025) {
+            // 本塁打
+            hitsCount++;
+            let rbi = 1;
+            const scorers = [];
+            if (bases[2]) { scorers.push(bases[2]); rbi++; }
+            if (bases[1]) { scorers.push(bases[1]); rbi++; }
+            if (bases[0]) { scorers.push(bases[0]); rbi++; }
+            scorers.push(batter.label);
+            bases = [null, null, null];
+            runsScored += rbi;
+            const hrType = rbi === 4 ? "満塁本塁打" : rbi === 3 ? "3ラン本塁打" : rbi === 2 ? "2ラン本塁打" : "ソロ本塁打";
+            const dir = ["左翼スタンド", "左中間スタンド", "中堅バックスクリーン横", "右中間スタンド", "右翼スタンド"][Math.floor(Math.random() * 5)];
+            events.push(`${currentPrefix} ${batter.label}が完璧に捉えた打球は${dir}へ飛び込む${hrType}！！（+${rbi}点）`);
+
+        } else if (roll < 0.055) {
+            // 三塁打
+            hitsCount++;
+            let rbi = 0;
+            if (bases[2]) { rbi++; }
+            if (bases[1]) { rbi++; }
+            if (bases[0]) { rbi++; }
+            bases = [null, null, batter.label];
+            runsScored += rbi;
+            const dir = ["右中間深部", "左中間深部", "右翼線", "左翼線"][Math.floor(Math.random() * 4)];
+            const scoreMsg = rbi > 0 ? `走者一掃のタイムリー三塁打！（+${rbi}点）` : `三塁打！チャンスを広げる。`;
+            events.push(`${currentPrefix} ${batter.label}が${dir}を破る${scoreMsg}`);
+
+        } else if (roll < 0.13) {
+            // 二塁打
+            hitsCount++;
+            let rbi = 0;
+            if (bases[2]) { rbi++; bases[2] = null; }
+            if (bases[1]) { rbi++; bases[1] = null; }
+            let nextThird = null;
+            if (bases[0]) {
+                // 一塁走者は二死なら生還しやすい、それ以外は三塁ストップ多め
+                if (outs === 2 && Math.random() < 0.55) {
+                    rbi++;
+                } else {
+                    nextThird = bases[0];
+                }
+                bases[0] = null;
+            }
+            bases[2] = nextThird;
+            bases[1] = batter.label;
+            runsScored += rbi;
+            const dir = ["左翼線", "右翼線", "左中間", "右中間"][Math.floor(Math.random() * 4)];
+            const scoreMsg = rbi > 0 ? `タイムリー二塁打！（+${rbi}点）` : `二塁打で好機演出！`;
+            events.push(`${currentPrefix} ${batter.label}が${dir}へ鋭い打球を放つ${scoreMsg}`);
+
+        } else if (roll < 0.30) {
+            // 単打（ヒット）
+            hitsCount++;
+            let rbi = 0;
+            if (bases[2]) { rbi++; bases[2] = null; }
+            if (bases[1]) {
+                // 二塁走者は高い確率で生還
+                if (outs === 2 || Math.random() < 0.78) {
+                    rbi++;
+                    bases[1] = null;
+                } else {
+                    bases[2] = bases[1];
+                    bases[1] = null;
+                }
+            }
+            if (bases[0]) {
+                if (!bases[2] && Math.random() < 0.35) {
+                    bases[2] = bases[0];
+                } else {
+                    bases[1] = bases[0];
+                }
+            }
+            bases[0] = batter.label;
+            runsScored += rbi;
+            const hitDesc = [
+                "中前へクリーンヒット",
+                "右前へ弾き返すヒット",
+                "左前へ運ぶヒット",
+                "三遊間を破るレフト前ヒット",
+                "一二塁間を抜けるライト前ヒット",
+                "遊撃手のグラブを弾く内野安打"
+            ][Math.floor(Math.random() * 6)];
+            const scoreMsg = rbi > 0 ? `！適時打となり${rbi}点追加！（+${rbi}点）` : `。`;
+            events.push(`${currentPrefix} ${batter.label}が${hitDesc}${scoreMsg}`);
+
+        } else if (roll < 0.39) {
+            // 四球または死球
+            const isHbp = Math.random() < 0.18;
+            const walkLabel = isHbp ? "死球" : "四球";
+            let rbi = 0;
+            if (bases[0] && bases[1] && bases[2]) {
+                rbi = 1;
+                bases[2] = bases[1];
+                bases[1] = bases[0];
+                bases[0] = batter.label;
+                runsScored += 1;
+                events.push(`${currentPrefix} ${batter.label}が満塁から冷静に${walkLabel}を選び、押し出しで1点追加！（+1点）`);
+            } else if (bases[0] && bases[1]) {
+                bases[2] = bases[1];
+                bases[1] = bases[0];
+                bases[0] = batter.label;
+                events.push(`${currentPrefix} ${batter.label}が${walkLabel}を選び出塁。満塁に。`);
+            } else if (bases[0]) {
+                bases[1] = bases[0];
+                bases[0] = batter.label;
+                events.push(`${currentPrefix} ${batter.label}が${walkLabel}で歩き、一・二塁とする。`);
+            } else {
+                bases[0] = batter.label;
+                events.push(`${currentPrefix} ${batter.label}が粘って${walkLabel}を選び出塁。`);
+            }
+
+        } else if (roll < 0.425) {
+            // 相手守備の失策（エラー）
+            errorsAgainstDefense++;
+            const errFielder = ["遊撃手", "三塁手", "二塁手", "一塁手", "投手"][Math.floor(Math.random() * 5)];
+            let rbi = 0;
+            if (bases[2]) { rbi++; bases[2] = null; }
+            if (bases[1]) { bases[2] = bases[1]; bases[1] = null; }
+            if (bases[0]) { bases[1] = bases[0]; }
+            bases[0] = batter.label;
+            runsScored += rbi;
+            const scoreMsg = rbi > 0 ? `その間に三塁走者が生還！（+${rbi}点）` : `打者走者は一塁へ生きる。`;
+            events.push(`${currentPrefix} ${batter.label}の打球を相手${errFielder}が悪送球（失策）！${scoreMsg}`);
+
+        } else {
+            // アウト各種（三振、ゴロ、フライ、併殺打、犠飛）
+            // 1. 併殺打判定（無死または一死で一塁に走者がいる場合）
+            if (outs < 2 && bases[0] && Math.random() < 0.24) {
+                const dpType = [
+                    "遊撃手→二塁手→一塁手と渡る併殺打（6-4-3のダブルプレー）",
+                    "二塁手→遊撃手→一塁手と渡る併殺打（4-6-3のダブルプレー）",
+                    "三塁手→二塁手→一塁手と渡る併殺打（5-4-3のダブルプレー）",
+                    "投手→遊撃手→一塁手と渡る併殺打（1-6-3のダブルプレー）"
+                ][Math.floor(Math.random() * 4)];
+                const runnerOut = bases[0];
+                bases[0] = null;
+                outs += 2;
+                // もし無死一・三塁からの併殺で3アウトにならなければ三塁走者生還
+                if (outs < 3 && bases[2]) {
+                    bases[2] = null;
+                    runsScored += 1;
+                    events.push(`${currentPrefix} ${batter.label}は${dpType}に倒れるも、その間に三塁走者が生還。（+1点・${outs}アウト）`);
+                } else {
+                    events.push(`${currentPrefix} ${batter.label}は痛恨の${dpType}に倒れる。（${outs}アウト）`);
+                }
+                continue;
+            }
+
+            // 2. 犠牲フライ判定（無死または一死で三塁に走者がいる場合）
+            if (outs < 2 && bases[2] && Math.random() < 0.35) {
+                const ofPos = ["中堅手", "右翼手", "左翼手"][Math.floor(Math.random() * 3)];
+                const scorer = bases[2];
+                bases[2] = null;
+                outs++;
+                runsScored += 1;
+                events.push(`${currentPrefix} ${batter.label}が${ofPos}へ十分な飛距離の犠牲フライ！三塁走者（${scorer}）がタッチアップで生還。（+1点・${outs}アウト）`);
+                continue;
+            }
+
+            // 3. 通常のアウト（三振・内野ゴロ・外野フライ）
+            outs++;
+            const outRoll = Math.random();
+            if (outRoll < 0.34) {
+                const kType = Math.random() < 0.65 ? "空振り三振" : "見逃し三振";
+                events.push(`${currentPrefix} ${batter.label}は相手投手の決め球に${kType}。（${outs}アウト）`);
+            } else if (outRoll < 0.68) {
+                const inf = ["遊撃手", "二塁手", "三塁手", "一塁手", "投手"][Math.floor(Math.random() * 5)];
+                // 進塁打（1死2塁などで引っ張って3塁へ進める）
+                if (outs < 3 && bases[1] && !bases[2] && ["二塁手", "一塁手"].includes(inf) && Math.random() < 0.45) {
+                    bases[2] = bases[1];
+                    bases[1] = null;
+                    events.push(`${currentPrefix} ${batter.label}は${inf}ゴロに倒れるも、走者を三塁へ進める進塁打。（${outs}アウト）`);
+                } else {
+                    events.push(`${currentPrefix} ${batter.label}は${inf}ゴロに打ち取られる。（${outs}アウト）`);
+                }
+            } else {
+                const fld = ["中堅手", "左翼手", "右翼手", "遊撃手", "二塁手", "捕手"][Math.floor(Math.random() * 6)];
+                const hitType = ["中堅手", "左翼手", "右翼手"].includes(fld) ? "フライ" : "ライナー・飛球";
+                events.push(`${currentPrefix} ${batter.label}は${fld}${hitType}に倒れる。（${outs}アウト）`);
+            }
+        }
+    }
+
+    events.push(`── 3アウトチェンジ（この回の得点：${runsScored}点 ／ 残塁：${bases.filter(Boolean).length}）`);
+
+    return {
+        inning: inningNum,
+        isTop,
+        runs: runsScored,
+        hits: hitsCount,
+        errorsAgainstDefense,
+        events
+    };
+}
+
+function formatBases(bases) {
+    const b1 = bases[0] ? "一" : "";
+    const b2 = bases[1] ? "二" : "";
+    const b3 = bases[2] ? "三" : "";
+    const str = b1 + b2 + b3;
+    if (!str) return "走者なし";
+    if (str === "一二三") return "満塁";
+    return str + "塁";
+}
+
+/**
+ * ============================================================================
+ * 3. メイン抽選・シミュレーション制御ロジック
+ * ============================================================================
+ */
+
+function runFullSimulation() {
+    // ステップ1: 対戦相手校の地方を決める（静岡70%、残り30%は全国48地方大会で均等）
+    const isShizuoka = Math.random() < 0.70;
+    let regionName = "静岡";
+    let opponent = null;
+    let roundName = "";
+
+    if (isShizuoka) {
+        // ステップ2（静岡）: 静岡高校を除く県内加盟校から同確率で選出
+        const idx = Math.floor(Math.random() * SHIZUOKA_SCHOOLS.length);
+        opponent = SHIZUOKA_SCHOOLS[idx];
+
+        // ステップ3（静岡）: 1回戦、2回戦、3回戦、4回戦、準々決勝、準決勝、決勝から同確率で選出
+        roundName = SHIZUOKA_ROUNDS[Math.floor(Math.random() * SHIZUOKA_ROUNDS.length)];
+    } else {
+        // ステップ1（全国）: 48地方大会から均等確率で1つ選択
+        const regionKeys = Object.keys(NATIONAL_REGIONS);
+        regionName = regionKeys[Math.floor(Math.random() * regionKeys.length)];
+
+        // ステップ2（全国）: 甲子園出場回数に比例した重み付け確率で選出
+        const candidates = NATIONAL_REGIONS[regionName];
+        const totalWeight = candidates.reduce((sum, s) => sum + Math.max(1, s.koshien), 0);
+        let r = Math.random() * totalWeight;
+        for (const school of candidates) {
+            r -= Math.max(1, school.koshien);
+            if (r <= 0) {
+                opponent = school;
+                break;
+            }
+        }
+        if (!opponent) opponent = candidates[0];
+
+        // ステップ3（全国）: 1回戦、2回戦、準々決勝、準決勝、決勝から同確率で選出
+        roundName = NATIONAL_ROUNDS[Math.floor(Math.random() * NATIONAL_ROUNDS.length)];
+    }
+
+    // ステップ4: 対戦相手校の地方と名前・指定フォーマット文字列の作成
+    let officialText = "";
+    if (isShizuoka) {
+        officialText = `全国高校野球選手権大会 静岡大会 VS.${opponent.name} 甲子園出場回数(${opponent.koshien}回) 過去5年の静岡との対戦成績(${opponent.record})`;
+    } else {
+        officialText = `全国高校野球選手権大会 VS.${opponent.name}（${regionName}） 甲子園出場回数(${opponent.koshien}回) 過去の静岡との対戦成績(${opponent.record})`;
+    }
+
+    // ステップ5: 先攻後攻を決める（50%同確率）
+    const shizukoIsTop = Math.random() < 0.50;
+
+    // ステップ6: 試合展開を決める
+    // 静岡が先攻 → 4回裏終了時点まで（1表〜4裏の計8イニング表裏）
+    // 静岡が後攻 → 5回表終了時点まで（1表〜5表の計9イニング表裏）
+    const topTeam = {
+        name: shizukoIsTop ? "静岡" : opponent.name,
+        region: shizukoIsTop ? "静岡県" : `${regionName}代表`,
+        isShizuko: shizukoIsTop,
+        lineup: generateTeamLineup(),
+        batterIndex: 0,
+        inningScores: [null, null, null, null, null],
+        hits: 0,
+        errors: 0
+    };
+
+    const bottomTeam = {
+        name: shizukoIsTop ? opponent.name : "静岡",
+        region: shizukoIsTop ? `${regionName}代表` : "静岡県",
+        isShizuko: !shizukoIsTop,
+        lineup: generateTeamLineup(),
+        batterIndex: 0,
+        inningScores: [null, null, null, null, null],
+        hits: 0,
+        errors: 0
+    };
+
+    const timeline = [];
+    const maxInning = shizukoIsTop ? 4 : 5;
+
+    for (let inn = 1; inn <= maxInning; inn++) {
+        // 表の攻撃（先攻チーム）
+        const topRes = simulateHalfInning(topTeam, inn, true, bottomTeam.name, topTeam.isShizuko);
+        topTeam.inningScores[inn - 1] = topRes.runs;
+        topTeam.hits += topRes.hits;
+        bottomTeam.errors += topRes.errorsAgainstDefense;
+        timeline.push({
+            ...topRes,
+            teamName: topTeam.name,
+            isShizuko: topTeam.isShizuko
+        });
+
+        // 静岡高校が後攻の場合、5回表終了時点でストップ（5回裏は行わない）
+        if (!shizukoIsTop && inn === 5) {
+            break;
+        }
+
+        // 裏の攻撃（後攻チーム）
+        const bottomRes = simulateHalfInning(bottomTeam, inn, false, topTeam.name, bottomTeam.isShizuko);
+        bottomTeam.inningScores[inn - 1] = bottomRes.runs;
+        bottomTeam.hits += bottomRes.hits;
+        topTeam.errors += bottomRes.errorsAgainstDefense;
+        timeline.push({
+            ...bottomRes,
+            teamName: bottomTeam.name,
+            isShizuko: bottomTeam.isShizuko
+        });
+    }
+
+    // 合計得点計算
+    const topTotalRuns = topTeam.inningScores.reduce((a, b) => a + (b || 0), 0);
+    const bottomTotalRuns = bottomTeam.inningScores.reduce((a, b) => a + (b || 0), 0);
+
+    // UI更新処理の呼び出し
+    renderUI({
+        isShizuoka,
+        regionName,
+        opponent,
+        roundName,
+        officialText,
+        shizukoIsTop,
+        topTeam,
+        bottomTeam,
+        topTotalRuns,
+        bottomTotalRuns,
+        timeline
+    });
+}
+
+/**
+ * ============================================================================
+ * 4. UIレンダリング関数
+ * ============================================================================
+ */
+function renderUI(data) {
+    const {
+        isShizuoka, regionName, opponent, roundName, officialText,
+        shizukoIsTop, topTeam, bottomTeam, topTotalRuns, bottomTotalRuns, timeline
+    } = data;
+
+    // バッジ・ヘッダー情報
+    document.getElementById("tournamentBadge").textContent = isShizuoka
+        ? "静岡大会（県内枠）"
+        : `全国選手権大会（${regionName}代表）`;
+    document.getElementById("roundBadge").textContent = roundName;
+    document.getElementById("turnBadge").textContent = shizukoIsTop
+        ? "静岡：先攻（4回裏終了時点）"
+        : "静岡：後攻（5回表終了時点）";
+
+    // 公式フォーマット表示
+    document.getElementById("officialMatchText").textContent = officialText;
+
+    // 対戦カード左右カード
+    const topCard = document.getElementById("topTeamCard");
+    const bottomCard = document.getElementById("bottomTeamCard");
+
+    if (topTeam.isShizuko) {
+        topCard.className = "p-3.5 rounded-lg border-2 border-[#0b3d24] bg-emerald-50/70 flex items-center justify-between";
+        bottomCard.className = "p-3.5 rounded-lg border-2 border-slate-300 bg-white flex items-center justify-between";
+    } else {
+        topCard.className = "p-3.5 rounded-lg border-2 border-slate-300 bg-white flex items-center justify-between";
+        bottomCard.className = "p-3.5 rounded-lg border-2 border-[#0b3d24] bg-emerald-50/70 flex items-center justify-between";
+    }
+
+    document.getElementById("topTeamName").textContent = topTeam.name;
+    document.getElementById("topTeamName").className = `text-lg sm:text-xl font-serif-jp font-black ${topTeam.isShizuko ? "text-[#0b3d24]" : "text-slate-900"}`;
+    document.getElementById("topTeamSub").textContent = topTeam.region;
+    document.getElementById("topTeamRunsBig").textContent = topTotalRuns;
+
+    document.getElementById("bottomTeamName").textContent = bottomTeam.name;
+    document.getElementById("bottomTeamName").className = `text-lg sm:text-xl font-serif-jp font-black ${bottomTeam.isShizuko ? "text-[#0b3d24]" : "text-slate-900"}`;
+    document.getElementById("bottomTeamSub").textContent = bottomTeam.region;
+    document.getElementById("bottomTeamRunsBig").textContent = bottomTotalRuns;
+
+    document.getElementById("matchRoundCenter").textContent = isShizuoka
+        ? `静岡大会 ${roundName}`
+        : `全国大会 ${roundName}`;
+    document.getElementById("simulationCutoffInfo").textContent = shizukoIsTop
+        ? "4回裏終了時点の戦況"
+        : "5回表終了時点（直後に5回裏攻撃）";
+
+    // スコアボード描画
+    const tbody = document.getElementById("scoreboardBody");
+    const renderRow = (team, totalRuns, isTopRow) => {
+        const nameStyle = team.isShizuko ? "text-emerald-400 font-bold" : "text-white font-bold";
+        const cells = team.inningScores.map((sc, idx) => {
+            if (sc === null) {
+                return `<td class="py-2.5 px-2 text-slate-600">-</td>`;
+            }
+            const highlight = sc > 0 ? "led-text font-bold" : "text-slate-200";
+            return `<td class="py-2.5 px-2 ${highlight}">${sc}</td>`;
+        }).join("");
+
+        return `
+            <tr>
+                <td class="py-2.5 px-3 text-left font-sans text-sm sm:text-base ${nameStyle} truncate max-w-[160px]">
+                    ${team.isShizuko ? "★ " : ""}${team.name}
+                </td>
+                ${cells}
+                <td class="py-2.5 px-2 text-slate-700">-</td>
+                <td class="py-2.5 px-2 text-slate-700">-</td>
+                <td class="py-2.5 px-2 text-slate-700">-</td>
+                <td class="py-2.5 px-2 text-slate-700">-</td>
+                <td class="py-2.5 px-3 border-l-2 border-slate-600 led-text font-bold text-xl">${totalRuns}</td>
+                <td class="py-2.5 px-2 text-slate-200">${team.hits}</td>
+                <td class="py-2.5 px-2 text-slate-200">${team.errors}</td>
+            </tr>
+        `;
+    };
+    tbody.innerHTML = renderRow(topTeam, topTotalRuns, true) + renderRow(bottomTeam, bottomTotalRuns, false);
+
+    // 戦況サマリー＆かまし材料ヒント生成
+    const shizukoRuns = shizukoIsTop ? topTotalRuns : bottomTotalRuns;
+    const oppRuns = shizukoIsTop ? bottomTotalRuns : topTotalRuns;
+    const diff = shizukoRuns - oppRuns;
+
+    let situationLabel = "";
+    let hintText = "";
+
+    if (diff > 0) {
+        if (diff >= 4) {
+            situationLabel = `静岡 ${diff}点リード（主導権掌握・押せ押せムード）`;
+            hintText = `静岡が${shizukoRuns}-${oppRuns}と大きくリード！相手の伝統や実績を認めつつも、現在の圧倒的なスコアと静岡打線の勢いを突きつける強気なかましが可能。`;
+        } else {
+            situationLabel = `静岡 ${diff}点リード（緊迫のリード展開）`;
+            hintText = `静岡が${diff}点リードで試合中盤へ！油断を戒めつつ、「ここからの追加点で突き放すぞ」という気迫と相手校への敬意を織り交ぜよう。`;
+        }
+    } else if (diff < 0) {
+        const behind = Math.abs(diff);
+        if (behind >= 4) {
+            situationLabel = `静岡 ${behind}点ビハインド（反撃・逆転への奮起）`;
+            hintText = `${behind}点を追う苦しい展開。相手校のリードを称えつつ、「静岡の底力はここからだ」「中盤以降の逆転劇を見よ」とスタンドとナインを鼓舞する熱い掛け合いが求められる！`;
+        } else {
+            situationLabel = `静岡 ${behind}点ビハインド（射程圏内の接戦）`;
+            hintText = `わずか${behind}点差の射程圏内！${shizukoIsTop ? "5回表からの攻撃" : "直後の5回裏の攻撃"}で一気にひっくり返す気迫を相手スタンドへ叩きつけよう。`;
+        }
+    } else {
+        if (shizukoRuns === 0) {
+            situationLabel = `0-0 緊迫の投手戦（息詰まる攻防）`;
+            hintText = `両チーム無得点の緊迫した投手戦！互いの守備と投手の力投を称え合いながら、「先に均衡を破るのは我々静岡だ」という誇り高いエール交換を。`;
+        } else {
+            situationLabel = `${shizukoRuns}-${oppRuns} 同点（一進一退の総力戦）`;
+            hintText = `同点で迎えた中盤戦！相手校の粘り強さを認めつつ、後半戦の勝負強さでは決して負けないという静岡伝統のプライドをぶつけよう。`;
+        }
+    }
+
+    if (opponent.koshien >= 10) {
+        hintText += `（相手は甲子園出場${opponent.koshien}回の全国屈指の名門・${opponent.name}。格上相手でも一切臆さない堂々たる態度が鍵！）`;
+    } else if (opponent.record !== "なし") {
+        hintText += `（過去の公式戦対戦成績は「${opponent.record}」。因縁の対決を意識したフレーズも効果的！）`;
+    }
+
+    document.getElementById("gameSituationSummary").textContent = situationLabel;
+    document.getElementById("kamashiHintText").textContent = hintText;
+
+    // スタメン守備位置一覧描画
+    const lineupsContainer = document.getElementById("lineupsContainer");
+    const renderLineupBox = (team) => `
+        <div class="bg-white p-3 rounded border ${team.isShizuko ? "border-[#0b3d24]" : "border-slate-300"}">
+            <div class="font-bold mb-1.5 ${team.isShizuko ? "text-[#0b3d24]" : "text-slate-800"}">
+                ${team.isShizuko ? "【先攻】" : ""}${team.name} 打順・守備位置
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-[11px] sm:text-xs text-slate-700">
+                ${team.lineup.map(b => `<div class="bg-slate-100 px-2 py-1 rounded">${b.label}</div>`).join("")}
+            </div>
+        </div>
+    `;
+    lineupsContainer.innerHTML = renderLineupBox(topTeam) + renderLineupBox(bottomTeam);
+
+    // イニング別詳細タイムライン描画
+    const timelineEl = document.getElementById("inningsTimeline");
+    timelineEl.innerHTML = timeline.map((half, idx) => {
+        const halfLabel = `${half.inning}回${half.isTop ? "表" : "裏"}`;
+        const cardClass = half.isShizuko ? "inning-card bg-emerald-50/40" : "inning-card-opp bg-slate-50";
+        const badgeBg = half.isShizuko ? "bg-[#0b3d24] text-white" : "bg-slate-700 text-white";
+        const runBadge = half.runs > 0
+            ? `<span class="bg-amber-500 text-slate-950 font-black px-2.5 py-0.5 rounded text-xs">+${half.runs}点</span>`
+            : `<span class="bg-slate-200 text-slate-700 font-bold px-2.5 py-0.5 rounded text-xs">0点</span>`;
+
+        const eventLines = half.events.map(ev => {
+            const isScore = ev.includes("点）") || ev.includes("本塁打") || ev.includes("生還");
+            const isEnd = ev.startsWith("──");
+            if (isEnd) {
+                return `<li class="text-xs font-bold text-slate-500 pt-1.5 mt-1.5 border-t border-slate-200">${ev}</li>`;
+            }
+            return `<li class="text-xs sm:text-sm leading-relaxed ${isScore ? "font-bold text-red-700 bg-red-50 px-2 py-1 rounded border border-red-200" : "text-slate-800"}">${ev}</li>`;
+        }).join("");
+
+        return `
+            <details open class="inning-detail-item rounded-lg border border-slate-200 shadow-sm overflow-hidden ${cardClass}">
+                <summary class="px-4 py-3 flex items-center justify-between cursor-pointer select-none hover:bg-black/5 transition">
+                    <div class="flex items-center gap-2.5">
+                        <span class="${badgeBg} text-xs sm:text-sm font-black px-2.5 py-1 rounded">${halfLabel}</span>
+                        <span class="font-bold text-sm sm:text-base ${half.isShizuko ? "text-[#0b3d24]" : "text-slate-800"}">${half.teamName}の攻撃</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${runBadge}
+                        <span class="text-slate-400 text-xs">▼</span>
+                    </div>
+                </summary>
+                <div class="px-4 pb-3.5 pt-2 border-t border-slate-200/80 bg-white">
+                    <ul class="space-y-1.5">
+                        ${eventLines}
+                    </ul>
+                </div>
+            </details>
+        `;
+    }).join("");
+}
+
+function toggleAllInnings(openState) {
+    document.querySelectorAll(".inning-detail-item").forEach(el => {
+        el.open = openState;
+    });
+}
+
+/**
+ * ============================================================================
+ * 5. 補助ツール（かましメモlocalStorage保存 & カウントダウンタイマー）
+ * ============================================================================
+ */
+const memoEl = document.getElementById("kamashiMemo");
+const STORAGE_KEY = "shizuko_kamashi_memo_v1";
+
+// メモの読み込みと自動保存
+try {
+    const savedMemo = localStorage.getItem(STORAGE_KEY);
+    if (savedMemo) memoEl.value = savedMemo;
+    memoEl.addEventListener("input", () => {
+        localStorage.setItem(STORAGE_KEY, memoEl.value);
+    });
+} catch (e) {
+    // ストレージ制限環境へのフォールバック
+}
+
+function clearKamashiMemo() {
+    memoEl.value = "";
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+}
+
+// タイマー機能
+let timerSeconds = 180;
+let timerDefault = 180;
+let timerInterval = null;
+
+function updateTimerDisplay() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+    const s = String(timerSeconds % 60).padStart(2, "0");
+    const display = document.getElementById("timerDisplay");
+    display.textContent = `${m}:${s}`;
+    if (timerSeconds <= 15 && timerSeconds > 0) {
+        display.className = "font-oswald text-3xl sm:text-4xl font-bold text-red-400 tracking-wider px-2 animate-pulse";
+    } else if (timerSeconds === 0) {
+        display.className = "font-oswald text-3xl sm:text-4xl font-bold text-red-500 tracking-wider px-2";
+    } else {
+        display.className = "font-oswald text-3xl sm:text-4xl font-bold led-text tracking-wider px-2";
+    }
+}
+
+function setTimer(sec) {
+    stopTimer();
+    timerDefault = sec;
+    timerSeconds = sec;
+    updateTimerDisplay();
+}
+
+function toggleTimer() {
+    if (timerInterval) {
+        stopTimer();
+    } else {
+        if (timerSeconds <= 0) timerSeconds = timerDefault;
+        document.getElementById("timerToggleBtn").textContent = "一時停止";
+        document.getElementById("timerToggleBtn").className = "px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 rounded text-xs font-bold cursor-pointer";
+        timerInterval = setInterval(() => {
+            if (timerSeconds > 0) {
+                timerSeconds--;
+                updateTimerDisplay();
+            } else {
+                stopTimer();
+            }
+        }, 1000);
+    }
+}
+
+function stopTimer() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    const btn = document.getElementById("timerToggleBtn");
+    btn.textContent = "スタート";
+    btn.className = "px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded text-xs font-bold cursor-pointer";
+}
+
+function resetTimer() {
+    stopTimer();
+    timerSeconds = timerDefault;
+    updateTimerDisplay();
+}
+
+// スタート画面制御
+function startPractice() {
+    runFullSimulation();
+    const startScreen = document.getElementById("startScreen");
+    startScreen.classList.add("fade-out");
+    setTimeout(() => {
+        startScreen.classList.add("hidden");
+    }, 350);
+}
+
+function returnToStartScreen() {
+    stopTimer();
+    const startScreen = document.getElementById("startScreen");
+    startScreen.classList.remove("hidden");
+    // リフローを強制してからフェードイン
+    void startScreen.offsetWidth;
+    startScreen.classList.remove("fade-out");
+}
+
+// ページ読み込み時はスタート画面を表示し、タイマー表示のみ初期化
+window.addEventListener("DOMContentLoaded", () => {
+    updateTimerDisplay();
+});
+</script>
+</body>
+</html>
